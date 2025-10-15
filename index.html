@@ -1,0 +1,357 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Riayati Unified Ops Portal</title>
+    <link rel="stylesheet" href="./src/css/output.css" />
+    <link rel="stylesheet" href="./src/css/tokens.css" />
+    <link rel="stylesheet" href="./src/css/enhancements.css" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/apexcharts" />
+
+    <style>
+      body {
+        overflow-x: hidden;
+        overflow-y: hidden;
+      }
+      @media (max-width: 768px) {
+        body {
+          overflow-y: auto;
+        }
+      }
+      .layout {
+        height: calc(100dvh - 64px);
+        min-height: calc(100dvh - 64px);
+      }
+      aside.sidebar:has(#sbCollapse:checked) .sb-search,
+      aside.sidebar:has(#sbCollapse:checked) .title,
+      aside.sidebar:has(#sbCollapse:checked) .chev,
+      aside.sidebar:has(#sbCollapse:checked) details ul {
+        display: none;
+      }
+      aside.sidebar:has(#sbCollapse:checked) .who {
+        text-align: center;
+      }
+      details[open] .chev {
+        transform: rotate(180deg);
+      }
+      a[data-nav].active {
+        outline: 2px solid var(--accent);
+        background: color-mix(in oklab, var(--card), var(--accent) 12%);
+      }
+      .sb-search:has(input:placeholder-shown) .clear-btn {
+        display: none;
+      }
+
+      /* Lower Apex toolbar so it doesn't pop through */
+      .apexcharts-canvas .apexcharts-toolbar {
+        z-index: 30 !important;
+      }
+
+      /* Hide native clear if any */
+      input[type="search"]::-webkit-search-cancel-button {
+        display: none;
+      }
+
+      /* Header polish */
+      #themeSelect {
+        background: color-mix(in oklab, var(--card), transparent 5%);
+        color: var(--fg);
+        border-radius: 12px;
+        border: 1px solid color-mix(in oklab, var(--border), transparent 15%);
+        padding: 0.35rem 1.95rem 0.35rem 0.75rem;
+        appearance: none;
+        transition: box-shadow 0.15s ease, background-color 0.2s ease;
+        background-image: linear-gradient(45deg, transparent 50%, color-mix(in oklab, var(--fg), transparent 40%) 50%),
+          linear-gradient(135deg, color-mix(in oklab, var(--fg), transparent 40%) 50%, transparent 50%);
+        background-position: right 0.7rem center, right 0.45rem center;
+        background-size: 7px 7px, 7px 7px;
+        background-repeat: no-repeat;
+      }
+      #themeSelect:focus {
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent), transparent 80%);
+      }
+      #themeSelect option {
+        color: initial;
+      }
+      #themeSelect::-ms-expand {
+        display: none;
+      }
+      .profile-pill {
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+      }
+      .profile-pill:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px color-mix(in oklab, var(--fg), transparent 88%);
+      }
+    </style>
+  </head>
+  <body class="m-0 bg-[var(--bg)] text-[var(--fg)] font-sans text-sm leading-normal">
+    <a href="#route-container" class="skip-link">Skip to main content</a>
+
+    <!-- Header -->
+    <header
+      class="h-16 flex items-center justify-between px-4 border border-[var(--border)] sticky top-0 z-40 glass-panel mx-2.5 mt-2.5"
+    >
+      <div class="flex items-center gap-2.5">
+        <label
+          for="sbCollapse"
+          class="border border-[var(--border)] p-1.5 rounded-lg cursor-pointer hover:bg-[color-mix(in_oklab,var(--bg),#020617_6%)]"
+          title="Collapse sidebar"
+          aria-label="Toggle sidebar"
+          aria-controls="sidebar"
+        >
+          <i data-lucide="panel-left"></i>
+        </label>
+        <div class="font-semibold text-base">ðŸ“Š Riayati Unified Ops Portal</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="text-xs text-[var(--muted)]">
+          <span data-updated-at aria-live="polite">Updated just now</span>
+        </div>
+
+        <div
+          class="flex items-center gap-1 border border-[var(--border)] rounded-full bg-[var(--card)] px-1.5 h-8"
+        >
+          <i data-lucide="palette" class="w-4 h-4 opacity-60"></i>
+          <select id="themeSelect" class="px-1.5 py-1 bg-transparent text-xs outline-none">
+            <option>light</option>
+            <option>dark</option>
+            <option>midnight</option>
+            <option>glass</option>
+            <option>neon</option>
+            <option>matrix</option>
+          </select>
+        </div>
+
+        <button
+          id="settingsBtn"
+          class="w-8 h-8 inline-flex items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--border)]"
+          title="Settings"
+          aria-label="Settings"
+        >
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+        </button>
+
+        <span
+          class="profile-pill inline-flex items-center justify-center w-8 h-8 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs"
+          title="Profile"
+          >NK</span
+        >
+      </div>
+    </header>
+
+    <div class="layout flex">
+      <aside
+        class="sidebar border border-[var(--border)] flex flex-col overflow-auto glass-panel"
+        role="navigation"
+        aria-label="Primary navigation"
+      >
+        <input id="sbCollapse" type="checkbox" hidden />
+        <div
+          class="sb-search sticky top-0 bg-[var(--bg)] z-10 border-b border-[var(--border)] p-2 relative"
+        >
+          <svg
+            class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 opacity-60 pointer-events-none"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="sidebarSearch"
+            type="search"
+            placeholder="Search..."
+            class="w-full h-8 pl-8 pr-8 border border-[var(--border)] rounded-md bg-[var(--card)] text-[var(--fg)] text-xs outline-none"
+            aria-label="Search navigation"
+          />
+          <button
+            class="clear-btn absolute right-3 top-1/2 -translate-y-1/2 border-0 bg-transparent p-0.5"
+            type="button"
+            aria-label="Clear navigation search"
+          >
+            <svg
+              class="w-4 h-4 opacity-55"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <nav class="flex-1 overflow-auto p-2.5" id="sidebar" aria-label="Sections"></nav>
+        <div
+          class="who sticky bottom-0 bg-[var(--bg)] border-t border-[var(--border)] px-2.5 py-2.5 text-xs text-[var(--muted)] z-10"
+        >
+          Logged in as <b>NK</b>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <main class="flex-1 flex flex-col min-h-0" role="main">
+        <div class="page-surface flex flex-col flex-1 min-h-0">
+          <div id="breadcrumb"></div>
+          <section id="route-container" class="flex-1 min-h-0" tabindex="-1">
+            <div class="animate-pulse">
+              <div class="grid grid-cols-12 gap-3">
+                <div class="col-span-12 h-24 rounded-xl bg-gray-200"></div>
+                <div class="col-span-12 h-24 rounded-xl bg-gray-200"></div>
+                <div class="col-span-12 h-24 rounded-xl bg-gray-200"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- Chart Modal -->
+    <dialog
+      id="chartModal"
+      class="border-0 bg-[var(--card)] text-[var(--fg)] rounded-xl max-w-3xl w-11/12 backdrop:bg-black/50 modal-panel"
+      aria-modal="true"
+      role="dialog"
+    >
+      <form method="dialog">
+        <div
+          class="flex items-center justify-between border-b border-[var(--border)] px-3.5 py-2.5"
+        >
+          <div class="flex gap-2.5 items-center">
+            <strong id="modalTitle">Chart</strong>
+            <select
+              id="modalType"
+              class="text-xs bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5"
+            ></select>
+          </div>
+          <button
+            class="text-xs bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 cursor-pointer hover:bg-[color-mix(in_oklab,var(--bg),#020617_6%)]"
+          >
+            Close
+          </button>
+        </div>
+      </form>
+      <div class="modal-body">
+        <aside class="modal-sidebar">
+          <div id="modalFilters"></div>
+        </aside>
+        <section class="modal-visual">
+          <div id="modalChart" class="modal-chart"></div>
+        </section>
+      </div>
+    </dialog>
+
+    <!-- Templates -->
+    <template id="view-overview">
+      <section data-widget-grid class="grid grid-cols-12 gap-2"></section>
+    </template>
+
+    <template id="view-charts-base">
+      <section>
+        <div class="flex items-center justify-between mb-2.5 px-1.5">
+          <h2 class="text-lg font-semibold">Dashboard</h2>
+          <div class="text-[var(--muted)] text-xs">Theme: <span id="themeName"></span></div>
+        </div>
+        <section data-widget-grid class="grid grid-cols-12 gap-2"></section>
+      </section>
+    </template>
+
+    <template id="tpl-service-unavailable">
+      <div class="flex items-center justify-center min-h-[60vh]">
+        <div class="bg-white rounded-xl p-7 shadow-lg max-w-lg text-center" role="alert">
+          <h1 class="m-0 mb-2 text-xl text-[var(--fg)]">Service not available</h1>
+          <p class="text-[var(--muted)] m-0 mb-4">
+            We couldn't load this dashboard. It may be a temporary issue.
+          </p>
+          <button
+            class="text-xs bg-[var(--card)] border border-[var(--border)] rounded-md px-2.5 py-1.5 cursor-pointer"
+            onclick="location.reload()"
+          >
+            Refresh
+          </button>
+          <div class="text-[var(--muted)] mt-3 text-xs">
+            If this continues, contact your platform admin.
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- Vendors -->
+    <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <!-- Tiny motion helper (UMD build, no exports) -->
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/@formkit/auto-animate@1.0.0/dist/index.umd.js"
+    ></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/relativeTime.js"></script>
+
+    <!-- App configuration (tooltip-ready via 'description') -->
+    <script id="portal-config" type="application/json">
+      {
+        "topics": [
+          {
+            "id": "dashboard",
+            "title": "Dashboard",
+            "icon": "layout-dashboard",
+            "routes": [
+              {
+                "id": "overview",
+                "title": "Overview",
+                "icon": "dot",
+                "isDefault": true,
+                "hidden": true,
+                "path": "inline:overview",
+                "api": { "url": "mock://subtopic_all", "method": "GET" },
+                "description": "High-level landing page for quick orientation."
+              },
+              {
+                "id": "interface_error",
+                "title": "Error_Interface",
+                "icon": "triangle-alert",
+                "layout": "charts",
+                "path": "inline:charts-base",
+                "api": { "url": "mock://subtopic_all", "method": "GET" },
+                "description": "Interface-related error KPIs and trend widgets."
+              },
+              {
+                "id": "data_quality",
+                "title": "Data_Quality",
+                "icon": "shield-check",
+                "layout": "charts",
+                "path": "inline:charts-base",
+                "api": { "url": "mock://subtopic_all", "method": "GET" }
+              }
+            ]
+          }
+        ],
+        "version": "2025.10"
+      }
+    </script>
+
+    <!-- App Scripts (deferred, correct order) -->
+    <script defer src="./src/js/api.js"></script>
+    <script defer src="./src/js/utils.js"></script>
+    <script defer src="./src/js/prefs.js"></script>
+    <script defer src="./src/js/charts.js"></script>
+    <script defer src="./src/js/sidebar.js"></script>
+    <script defer src="./src/js/widgets.js"></script>
+    <script defer src="./src/js/breadcrumb.js"></script>
+    <script defer src="./src/js/search.js"></script>
+    <script defer src="./src/js/modal.js"></script>
+    <script defer src="./src/js/app.js"></script>
+  </body>
+</html>

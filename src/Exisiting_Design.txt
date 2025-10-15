@@ -1,0 +1,183 @@
+# Riayati Unified Ops Portal — Technical Design (Spoon-feed)
+
+Version: 2025.10  
+Author: concise technical design for new devs
+
+---
+
+## Goal (in one line)
+Explain how the app works, what each file does, and the step-by-step runtime flow so a new developer can run, change, and extend it.
+
+---
+
+## What this app is
+A single-page frontend dashboard. It reads a JSON configuration in the page, builds a sidebar and routes, fetches data from APIs (or mocks), renders charts and widgets, and shows modals for chart details.
+
+---
+
+## Important files (what to open first)
+- `index.html` — app shell, vendors, templates, and a JSON config (`#portal-config`).
+- `src/js/app.js` — main startup, wiring, route handling.
+- `src/js/sidebar.js` — builds the left navigation.
+- `src/js/widgets.js` — places UI widgets into grid.
+- `src/js/charts.js` — renders charts (ApexCharts).
+- `src/js/api.js` — fetch data (handles mock:// entries).
+- `src/js/modal.js` — chart modal behavior.
+- `src/js/utils.js` — helpers (formatting, DOM helpers).
+- `src/js/prefs.js` — theme / user preferences.
+- `src/js/search.js` — search/filter in sidebar.
+- `src/js/breadcrumb.js` — breadcrumb UI.
+
+Files under `src/css/` control styling.
+
+---
+
+## High-level architecture (very simple)
+1. index.html loads the UI shell, vendor libraries, and `#portal-config` JSON.
+2. app.js reads the config and initializes:
+   - build sidebar (sidebar.js)
+   - set theme (prefs.js)
+   - register routes (app.js + widgets.js)
+   - attach global event handlers (search, theme selector, profile)
+3. When user picks a route:
+   - app.js loads the route template (inline or remote)
+   - widgets.js asks api.js for data per widget
+   - charts.js renders chart widgets
+   - modal.js handles chart drill-downs
+
+Simple ASCII flow:
+index.html -> app.js -> sidebar.js / prefs.js
+      user click -> app.js route handler -> widgets.js -> api.js -> charts.js -> DOM
+
+---
+
+## Runtime step-by-step (what happens when page opens)
+1. Browser fetches `index.html`.
+2. Vendors (ApexCharts, lucide icons, dayjs) are loaded (deferred).
+3. `#portal-config` JSON is parsed by app.js.
+4. app.js:
+   - sets default route (from config)
+   - calls sidebar.js to render navigation
+   - applies theme from prefs.js
+   - attaches listeners (search, collapse, modal open)
+5. Default route loads:
+   - app.js finds route definition (path: inline:overview)
+   - loads template in `<template id="view-overview">`
+   - widgets.js populates `data-widget-grid` based on route `api` or inline widgets
+6. For each widget:
+   - widgets.js calls api.js with URL and method
+   - api.js returns real data or mock data (mock://)
+   - charts.js draws chart into provided DOM node
+7. User interactions:
+   - click a widget chart -> modal.js opens `#chartModal`
+   - modal.js renders larger chart view and filter controls
+   - user changes theme -> prefs.js updates CSS variables and saves preference
+
+---
+
+## Data flow and API behavior
+- Config `#portal-config` contains topics -> routes -> api (url, method).
+- api.js:
+  - If `mock://...` -> return canned JSON from local mapping (fast for development).
+  - If `http(s)://...` -> fetch real backend endpoints with fetch().
+  - Returns a Promise resolving to { success: boolean, data: any }.
+- widgets expect data shaped as:
+  - { series: [...], categories: [...] } for charts
+  - { value: X, label: "..." } for KPI cards
+- charts.js converts data to ApexCharts format before rendering.
+
+---
+
+## UI structure (DOM areas)
+- Header: theme dropdown (#themeSelect), settings button, profile pill.
+- Sidebar: search + nav (#sidebar). Collapsible with `#sbCollapse`.
+- Main: `#route-container` where route templates render.
+- Templates: in `<template>` elements (`view-overview`, `view-charts-base`, `tpl-service-unavailable`).
+- Modal: `<dialog id="chartModal">` for drilldown.
+
+---
+
+## How to add a new route (step-by-step)
+1. Edit `#portal-config` in `index.html`:
+   - add a new route object inside a topic:
+     - id, title, icon, path (either inline:template-id or external path), api config
+2. If inline path:
+   - Add `<template id="view-new">` with `data-widget-grid` sections.
+3. Create any widget code in `src/js/widgets.js` (or extend existing widget types).
+4. If needs data:
+   - Add mock data mapping in `src/js/api.js` when using `mock://`.
+5. Reload page and click the new route in sidebar.
+
+---
+
+## How to add a new widget type (simple)
+1. Open `src/js/widgets.js`.
+2. Add a renderer function that:
+   - creates DOM node for the widget
+   - calls api.js for data (if needed)
+   - calls charts.js or fills DOM
+3. Register widget type mapping (widgets.js used by app.js when populating grid).
+
+---
+
+## Error handling (what dev should do)
+- If api.js returns error -> show `tpl-service-unavailable` template in `#route-container`.
+- charts.js should catch rendering errors and show a small message inside the widget.
+- Add console.error with clear labels (e.g., "api.js:getData - url").
+
+---
+
+## Accessibility & UX basics
+- Sidebar uses input search with aria-label.
+- Routes should set focus to `#route-container` after rendering (app.js should call .focus()).
+- All interactive elements must have aria-label and a visible focus style.
+- Modal uses dialog element and aria-modal attribute.
+
+---
+
+## Local run instructions (simple)
+1. Start a static file server in project root (Windows PowerShell):
+   - Using Python: `python -m http.server 5173`
+   - Or use VS Code Live Server extension.
+2. Open browser: http://localhost:5173/index.html
+
+Note: vendor scripts are loaded from CDN so internet is required.
+
+---
+
+## Tests & validation (quick)
+- Manual:
+  - Start server, open app, change theme, open routes, verify charts appear.
+  - Toggle sidebar collapse, test search.
+- Automated:
+  - Add small unit tests for utils.js functions (Jest) if needed.
+
+---
+
+## Tips for debugging
+- Open DevTools -> Console to see errors.
+- Use breakpoints in app.js to see startup flow.
+- Add console.log in api.js to inspect returned mock data.
+
+---
+
+## Where to change common settings
+- Theme tokens: `src/css/tokens.css`
+- Global styles: `src/css/output.css`
+- App wiring: `src/js/app.js`
+- API behavior / mocks: `src/js/api.js`
+
+---
+
+## Quick checklist for a new dev (first 10 minutes)
+1. Clone or open the repo in VS Code.
+2. Run static server (see Local run instructions).
+3. Open index.html in browser.
+4. Open DevTools.
+5. Inspect `#portal-config` in page source to understand routes.
+6. Find code in `src/js/*` and step through `app.js` startup.
+7. Modify a small mock in `src/js/api.js`, refresh, and observe changes.
+
+---
+
+End of document.
